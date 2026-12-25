@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101b24">
+    <meta name="description" content="Offline-first biological analysis and laboratory calculation toolkit.">
+    <title>BioBench — Biological Analysis Toolkit</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <canvas id="bio-canvas" aria-hidden="true"></canvas>
+    <header class="topbar">
+        <a class="brand" href="/">
+            <span class="brand-mark">B</span>
+            <span>BioBench</span>
+        </a>
+        <span class="status"><span class="status-dot"></span> LOCAL SYSTEM</span>
+    </header>
+
+    <main>
+        <section class="hero">
+            <p class="eyebrow">BIOLOGICAL ANALYSIS TOOLKIT / 01</p>
+            <h1>Explore biology.<br><span>Calculate precisely.</span></h1>
+            <p class="intro">
+                A local workspace for DNA sequence analysis, protein translation
+                and laboratory calculations.
+            </p>
+        </section>
+
+        <section class="workspace">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">WORKSPACE</p>
+                    <h2>Analysis console</h2>
+                </div>
+                <span class="version">BIOBENCH / 1.0</span>
+            </div>
+
+            <label for="operation">SELECT A TOOL</label>
+            <select id="operation">
+                <optgroup label="DNA analysis">
+                    <option value="dna_analysis">DNA sequence analysis</option>
+                    <option value="reverse_complement">Reverse complement</option>
+                    <option value="transcription">DNA to RNA transcription</option>
+                </optgroup>
+                <optgroup label="Protein">
+                    <option value="protein_translation">Protein translation</option>
+                </optgroup>
+                <optgroup label="Laboratory calculations">
+                    <option value="molarity">Molarity</option>
+                    <option value="dilution">Dilution</option>
+                    <option value="required_mass">Required mass</option>
+                </optgroup>
+            </select>
+
+            <form id="analysis-form">
+                <div id="fields"></div>
+                <button type="submit" id="run-button">
+                    <span>Run analysis</span>
+                    <span aria-hidden="true">→</span>
+                </button>
+            </form>
+
+            <section id="result-panel" class="result-panel" hidden aria-live="polite">
+                <div class="result-heading">
+                    <span class="eyebrow">OUTPUT</span>
+                    <span class="result-indicator">COMPLETE</span>
+                </div>
+                <div id="result-content"></div>
+            </section>
+        </section>
+
+        <section class="note">
+            <span class="note-mark">i</span>
+            <p>
+                Educational and research-support calculations.
+                Results are not a substitute for validated clinical or
+                professional laboratory methods.
+            </p>
+        </section>
+    </main>
+
+    <footer>
+        <span>BioBench</span>
+        <span>BUILT FOR SCIENTIFIC EXPLORATION</span>
+    </footer>
+
+    <script src="/static/background.js"></script>
+    <script src="/static/app.js"></script>
+</body>
+</html>
