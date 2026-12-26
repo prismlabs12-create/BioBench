@@ -1,9 +1,14 @@
-const operationSelect = document.getElementById("operation");
+"use strict";
+
+const toolGrid = document.getElementById("tool-grid");
+const searchInput = document.getElementById("tool-search");
+const noTools = document.getElementById("no-tools");
 const fieldsContainer = document.getElementById("fields");
 const form = document.getElementById("analysis-form");
 const resultPanel = document.getElementById("result-panel");
 const resultContent = document.getElementById("result-content");
 const runButton = document.getElementById("run-button");
+const activeToolName = document.getElementById("active-tool-name");
 
 const schemas = {
     dna_analysis: [
@@ -35,11 +40,36 @@ const schemas = {
     ]
 };
 
+let activeOperation = "dna_analysis";
+
+function selectTool(card) {
+    const operation = card.dataset.operation;
+
+    if (!schemas[operation]) {
+        console.error("Unknown BioBench operation:", operation);
+        return;
+    }
+
+    activeOperation = operation;
+
+    document.querySelectorAll(".tool-card").forEach(item => {
+        const selected = item === card;
+        item.classList.toggle("selected", selected);
+        item.setAttribute("aria-pressed", String(selected));
+    });
+
+    const title = card.querySelector("strong");
+    activeToolName.textContent = title
+        ? title.textContent
+        : "Scientific analysis";
+
+    renderFields();
+}
+
 function renderFields() {
-    const operation = operationSelect.value;
     fieldsContainer.replaceChildren();
 
-    for (const field of schemas[operation]) {
+    for (const field of schemas[activeOperation]) {
         const wrapper = document.createElement("div");
         wrapper.className = "field";
 
@@ -54,14 +84,19 @@ function renderFields() {
         input.id = field.name;
         input.name = field.name;
         input.required = true;
+        input.autocomplete = "off";
 
         if (field.type === "number") {
             input.type = "number";
             input.step = "any";
+            input.inputMode = "decimal";
+            input.placeholder = "Enter a numerical value";
         } else {
-            input.placeholder = "Enter sequence using A, T, G and C";
+            input.rows = 5;
+            input.placeholder = "Enter your sequence using A, T, G and C";
             input.autocapitalize = "characters";
             input.spellcheck = false;
+            input.wrap = "soft";
         }
 
         wrapper.append(label, input);
@@ -71,13 +106,29 @@ function renderFields() {
     resultPanel.hidden = true;
 }
 
+function addMetric(container, label, value) {
+    const metric = document.createElement("div");
+    metric.className = "metric";
+
+    const name = document.createElement("span");
+    name.textContent = label.replaceAll("_", " ");
+
+    const number = document.createElement("strong");
+    number.textContent = typeof value === "number"
+        ? Number(value.toFixed(6)).toString()
+        : String(value);
+
+    metric.append(name, number);
+    container.append(metric);
+}
+
 function showResult(data) {
     resultContent.replaceChildren();
 
-    if (data.success !== true) {
+    if (!data || data.success !== true) {
         const error = document.createElement("p");
         error.className = "error";
-        error.textContent = data.error || "The operation failed.";
+        error.textContent = data?.error || "The analysis could not be completed.";
         resultContent.append(error);
         resultPanel.hidden = false;
         return;
@@ -95,7 +146,7 @@ function showResult(data) {
                     addMetric(grid, `${key} · ${subKey}`, subValue);
                 }
             } else {
-                addMetric(grid, key.replaceAll("_", " "), value);
+                addMetric(grid, key, value);
             }
         }
 
@@ -110,33 +161,48 @@ function showResult(data) {
     resultPanel.hidden = false;
 }
 
-function addMetric(container, label, value) {
-    const metric = document.createElement("div");
-    metric.className = "metric";
+toolGrid.addEventListener("click", event => {
+    const card = event.target.closest(".tool-card");
 
-    const name = document.createElement("span");
-    name.textContent = label;
+    if (card && toolGrid.contains(card)) {
+        selectTool(card);
+    }
+});
 
-    const number = document.createElement("strong");
-    number.textContent = typeof value === "number"
-        ? Number(value.toFixed(6)).toString()
-        : String(value);
+searchInput.addEventListener("input", () => {
+    const query = searchInput.value.trim().toLowerCase();
+    let visibleCount = 0;
 
-    metric.append(name, number);
-    container.append(metric);
-}
+    document.querySelectorAll(".tool-card").forEach(card => {
+        const searchableText = (
+            card.textContent + " " + (card.dataset.search || "")
+        ).toLowerCase();
 
-operationSelect.addEventListener("change", renderFields);
+        const matches = searchableText.includes(query);
+        card.hidden = !matches;
 
-form.addEventListener("submit", async (event) => {
+        if (matches) visibleCount++;
+    });
+
+    noTools.hidden = visibleCount !== 0;
+});
+
+form.addEventListener("submit", async event => {
     event.preventDefault();
 
-    const payload = {
-        operation: operationSelect.value
-    };
+    const payload = { operation: activeOperation };
 
-    for (const field of schemas[operationSelect.value]) {
-        payload[field.name] = form.elements[field.name].value;
+    for (const field of schemas[activeOperation]) {
+        const input = form.elements.namedItem(field.name);
+
+        if (!input || !input.value.trim()) {
+            input?.focus();
+            return;
+        }
+
+        payload[field.name] = field.type === "number"
+            ? Number(input.value)
+            : input.value;
     }
 
     runButton.disabled = true;
@@ -152,10 +218,12 @@ form.addEventListener("submit", async (event) => {
 
         const data = await response.json();
         showResult(data);
-    } catch {
+    } catch (error) {
+        console.error("BioBench request failed:", error);
+
         showResult({
             success: false,
-            error: "Could not reach the BioBench server. Check that it is running."
+            error: "Could not reach BioBench. Check that the server is running."
         });
     } finally {
         runButton.disabled = false;
@@ -163,4 +231,10 @@ form.addEventListener("submit", async (event) => {
     }
 });
 
-renderFields();
+const initialCard = toolGrid.querySelector(
+    '[data-operation="dna_analysis"]'
+);
+
+if (initialCard) {
+    selectTool(initialCard);
+}

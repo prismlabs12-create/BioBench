@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#07151f">
+    <title>{{ tool.title }} | BioBench</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="tool-page" data-tool="{{ tool.operation }}">
+    <canvas id="bio-canvas" aria-hidden="true"></canvas>
+
+    <header class="topbar">
+        <a class="brand" href="/">
+            <span class="brand-mark">B</span>
+            <span>BioBench</span>
+        </a>
+        <nav>
+            <a href="/">Home</a>
+            <a href="/#workspace">All tools</a>
+            <a href="/#about">About</a>
+        </nav>
+    </header>
+
+    <main class="tool-workspace">
+        <a class="back-link" href="/#workspace">← Back to workspace</a>
+
+        <section class="tool-heading">
+            <p class="eyebrow">{{ tool.category }}</p>
+            <h1>{{ tool.title }}</h1>
+            <p>
+                A scientific workspace for performing calculations
+                and analysing biological information.
+            </p>
+        </section>
+
+        <section class="analysis-console">
+            <div class="console-heading">
+                <div>
+                    <p class="eyebrow">EXPERIMENT CONFIGURATION</p>
+                    <h2>Input parameters</h2>
+                </div>
+                <span class="system-status">SYSTEM READY</span>
+            </div>
+
+            <form id="tool-form">
+                <div id="tool-fields"></div>
+
+                <button type="submit" id="run-button">
+                    Run analysis →
+                </button>
+            </form>
+
+            <section id="tool-result" class="tool-result" hidden>
+                <p class="eyebrow">ANALYSIS OUTPUT</p>
+                <h2>Results</h2>
+                <pre id="result-content"></pre>
+            </section>
+
+            <p id="tool-error" class="error-message" role="alert"></p>
+        </section>
+
+        <section class="formula-section">
+            <p class="eyebrow">SCIENTIFIC PRINCIPLE</p>
+            <h2>Formula and methodology</h2>
+            <p id="tool-formula">
+                The scientific formula for this tool will appear here.
+            </p>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <a class="brand" href="/">BioBench</a>
+        <p>Explore. Analyse. Discover.</p>
+        <p>Built for scientific learning.</p>
+    </footer>
+
+    <script>
+        window.BIOBENCH_TOOL = {
+            operation: {{ tool.operation | tojson }},
+            title: {{ tool.title | tojson }}
+        };
+    </script>
+    <script src="{{ url_for('static', filename='background.js') }}"></script>
+    <script src="{{ url_for('static', filename='tool-scenes.js') }}"></script>
+    <script src="{{ url_for('static', filename='tool.js') }}"></script>
+</body>
+</html>

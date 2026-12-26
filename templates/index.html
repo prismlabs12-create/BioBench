@@ -1,92 +1,221 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#101b24">
-    <meta name="description" content="Offline-first biological analysis and laboratory calculation toolkit.">
-    <title>BioBench — Biological Analysis Toolkit</title>
-    <link rel="stylesheet" href="/static/style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07151f">
+  <meta name="description" content="BioBench — an interactive workspace for biological exploration and scientific analysis.">
+  <title>BioBench — Explore the living world</title>
+  <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-    <canvas id="bio-canvas" aria-hidden="true"></canvas>
-    <header class="topbar">
-        <a class="brand" href="/">
-            <span class="brand-mark">B</span>
-            <span>BioBench</span>
-        </a>
-        <span class="status"><span class="status-dot"></span> LOCAL SYSTEM</span>
-    </header>
+  <canvas id="bio-canvas" aria-hidden="true"></canvas>
 
-    <main>
-        <section class="hero">
-            <p class="eyebrow">BIOLOGICAL ANALYSIS TOOLKIT / 01</p>
-            <h1>Explore biology.<br><span>Calculate precisely.</span></h1>
-            <p class="intro">
-                A local workspace for DNA sequence analysis, protein translation
-                and laboratory calculations.
-            </p>
+  <header class="topbar">
+    <a class="brand" href="#home" aria-label="BioBench home">
+      <span class="brand-symbol">B<span>.</span></span>
+      <span>BioBench</span>
+    </a>
+    <nav>
+      <a href="#workspace">Workspace</a>
+      <a href="#about">About</a>
+      <span class="system-status"><i></i> SYSTEM ONLINE</span>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero" id="home">
+      <div class="hero-content">
+        <div class="hero-tag"><span></span> A NEW WAY TO EXPLORE BIOLOGY</div>
+        <h1>Bio<span>Bench</span></h1>
+        <p class="hero-statement">
+          The living world is complex.<br>
+          <span>Let's explore it.</span>
+        </p>
+        <p class="hero-description">
+          Explore biological sequences, understand molecular processes
+          and work with scientific calculations in one interactive workspace.
+        </p>
+        <div class="hero-actions">
+          <a class="primary-action" href="#workspace">Enter workspace <span>↗</span></a>
+          <a class="secondary-action" href="#about">Discover BioBench</a>
+        </div>
+      </div>
+      <div class="hero-hint">
+        <span class="hint-line"></span>
+        INTERACT WITH THE MICROSCOPIC WORLD
+      </div>
+      <div class="hero-coordinate">BIOLOGICAL SYSTEMS / 001</div>
+    </section>
+
+    <section class="workspace section" id="workspace">
+      <div class="section-top">
+        <div>
+          <div class="section-kicker">YOUR SCIENTIFIC ENVIRONMENT</div>
+          <h2>Explore your <span>workspace.</span></h2>
+          <p class="section-description">
+            Choose a tool to begin. Search by name or scientific task.
+          </p>
+        </div>
+        <div class="workspace-index">01 — 07<br><span>AVAILABLE TOOLS</span></div>
+      </div>
+
+      <div class="tool-search">
+        <span>⌕</span>
+        <input id="tool-search" type="search"
+          placeholder="Search tools or what you want to do..."
+          aria-label="Search scientific tools">
+        <kbd>SEARCH</kbd>
+      </div>
+
+      <div class="tool-grid" id="tool-grid">
+        <button class="tool-card selected" data-operation="dna_analysis"
+          data-search="dna sequence analysis gc content nucleotide composition">
+          <span class="tool-number">01 / DNA</span>
+          <span class="tool-icon">⌬</span>
+          <strong>DNA sequence analysis</strong>
+          <span class="tool-description">Explore nucleotide composition, sequence length and GC content.</span>
+          <span class="tool-open">OPEN TOOL ↗</span>
+        </button>
+
+        <button class="tool-card" data-operation="reverse_complement"
+          data-search="reverse complement dna strand">
+          <span class="tool-number">02 / DNA</span>
+          <span class="tool-icon">⇄</span>
+          <strong>Reverse complement</strong>
+          <span class="tool-description">Generate the complementary DNA strand in reverse orientation.</span>
+          <span class="tool-open">OPEN TOOL ↗</span>
+        </button>
+
+        <button class="tool-card" data-operation="transcription"
+          data-search="transcription dna to rna">
+          <span class="tool-number">03 / RNA</span>
+          <span class="tool-icon">⌁</span>
+          <strong>DNA transcription</strong>
+          <span class="tool-description">Convert a DNA sequence into its RNA transcript.</span>
+          <span class="tool-open">OPEN TOOL ↗</span>
+        </button>
+
+        <button class="tool-card" data-operation="protein_translation"
+          data-search="protein translation codon amino acid">
+          <span class="tool-number">04 / PROTEIN</span>
+          <span class="tool-icon">⟡</span>
+          <strong>Protein translation</strong>
+          <span class="tool-description">Translate coding DNA into an amino-acid sequence.</span>
+          <span class="tool-open">OPEN TOOL ↗</span>
+        </button>
+
+        <button class="tool-card" data-operation="molarity"
+          data-search="molarity concentration moles solution">
+          <span class="tool-number">05 / LAB</span>
+          <span class="tool-icon">◉</span>
+          <strong>Molarity calculator</strong>
+          <span class="tool-description">Calculate solution concentration from mass, molecular weight and volume.</span>
+          <span class="tool-open">OPEN TOOL ↗</span>
+        </button>
+
+        <button class="tool-card" data-operation="dilution"
+          data-search="dilution stock concentration final volume">
+          <span class="tool-number">06 / LAB</span>
+          <span class="tool-icon">◌</span>
+          <strong>Dilution calculator</strong>
+          <span class="tool-description">Calculate stock solution and diluent volumes.</span>
+          <span class="tool-open">OPEN TOOL ↗</span>
+        </button>
+
+        <button class="tool-card" data-operation="required_mass"
+          data-search="required mass solute preparation">
+          <span class="tool-number">07 / LAB</span>
+          <span class="tool-icon">⌗</span>
+          <strong>Required mass</strong>
+          <span class="tool-description">Calculate the solute mass needed for a target concentration.</span>
+          <span class="tool-open">OPEN TOOL ↗</span>
+        </button>
+      </div>
+      <p class="no-tools" id="no-tools" hidden>No matching tools. Try another search.</p>
+
+      <section class="analysis-console" id="analysis-console">
+        <div class="console-heading">
+          <div>
+            <span class="section-kicker">ACTIVE INSTRUMENT</span>
+            <h3 id="active-tool-name">DNA sequence analysis</h3>
+          </div>
+          <span class="console-status"><i></i> READY</span>
+        </div>
+
+        <form id="analysis-form">
+          <div id="fields"></div>
+          <button class="run-button" id="run-button" type="submit">
+            <span>Run analysis</span><span>→</span>
+          </button>
+        </form>
+
+        <section class="result-panel" id="result-panel" hidden aria-live="polite">
+          <div class="result-heading">
+            <span class="section-kicker">ANALYSIS OUTPUT</span>
+            <span class="console-status"><i></i> RESULT</span>
+          </div>
+          <div id="result-content"></div>
         </section>
+      </section>
+    </section>
 
-        <section class="workspace">
-            <div class="section-heading">
-                <div>
-                    <p class="eyebrow">WORKSPACE</p>
-                    <h2>Analysis console</h2>
-                </div>
-                <span class="version">BIOBENCH / 1.0</span>
-            </div>
+    <section class="about section" id="about">
+      <div class="section-kicker">THE IDEA BEHIND BIOBENCH</div>
+      <h2>Understand biology.<br><span>Work with evidence.</span></h2>
+      <div class="about-grid">
+        <article>
+          <span>01</span>
+          <h3>Explore</h3>
+          <p>Make biological concepts easier to investigate through interactive tools.</p>
+        </article>
+        <article>
+          <span>02</span>
+          <h3>Analyse</h3>
+          <p>Work with biological sequences and scientific calculations.</p>
+        </article>
+        <article>
+          <span>03</span>
+          <h3>Discover</h3>
+          <p>Build a foundation for deeper scientific investigation and research.</p>
+        </article>
+      </div>
+    </section>
+  </main>
 
-            <label for="operation">SELECT A TOOL</label>
-            <select id="operation">
-                <optgroup label="DNA analysis">
-                    <option value="dna_analysis">DNA sequence analysis</option>
-                    <option value="reverse_complement">Reverse complement</option>
-                    <option value="transcription">DNA to RNA transcription</option>
-                </optgroup>
-                <optgroup label="Protein">
-                    <option value="protein_translation">Protein translation</option>
-                </optgroup>
-                <optgroup label="Laboratory calculations">
-                    <option value="molarity">Molarity</option>
-                    <option value="dilution">Dilution</option>
-                    <option value="required_mass">Required mass</option>
-                </optgroup>
-            </select>
+  <footer>
+    <a class="brand" href="#home"><span class="brand-symbol">B<span>.</span></span> BioBench</a>
+    <span>AN INTERACTIVE BIOLOGICAL WORKSPACE</span>
+  </footer>
 
-            <form id="analysis-form">
-                <div id="fields"></div>
-                <button type="submit" id="run-button">
-                    <span>Run analysis</span>
-                    <span aria-hidden="true">→</span>
-                </button>
-            </form>
+  <script src="/static/background.js"></script>
+  <script src="/static/app.js"></script>
 
-            <section id="result-panel" class="result-panel" hidden aria-live="polite">
-                <div class="result-heading">
-                    <span class="eyebrow">OUTPUT</span>
-                    <span class="result-indicator">COMPLETE</span>
-                </div>
-                <div id="result-content"></div>
-            </section>
-        </section>
+<script>
+(() => {
+    const routes = {
+        dna_analysis: "dna-analysis",
+        reverse_complement: "reverse-complement",
+        transcription: "transcription",
+        protein_translation: "protein-translation",
+        molarity: "molarity",
+        dilution: "dilution",
+        required_mass: "required-mass"
+    };
 
-        <section class="note">
-            <span class="note-mark">i</span>
-            <p>
-                Educational and research-support calculations.
-                Results are not a substitute for validated clinical or
-                professional laboratory methods.
-            </p>
-        </section>
-    </main>
+    document.addEventListener("click", event => {
+        const card = event.target.closest(".tool-card");
+        if (!card) return;
 
-    <footer>
-        <span>BioBench</span>
-        <span>BUILT FOR SCIENTIFIC EXPLORATION</span>
-    </footer>
+        const slug = routes[card.dataset.operation];
+        if (!slug) return;
 
-    <script src="/static/background.js"></script>
-    <script src="/static/app.js"></script>
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        window.location.assign("/tools/" + slug);
+    }, true);
+})();
+</script>
+
 </body>
 </html>

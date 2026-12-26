@@ -2,115 +2,179 @@
     const canvas = document.getElementById("bio-canvas");
     if (!canvas) return;
 
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext("2d", { alpha: true });
     if (!ctx) return;
+
+    // Dedicated tool pages use their own scientific scene renderer.
+    if (window.BIOBENCH_TOOL) {
+        canvas.style.opacity = "0.34";
+        canvas.style.mixBlendMode = "normal";
+        return;
+    }
 
     const reducedMotion = window.matchMedia(
         "(prefers-reduced-motion: reduce)"
     ).matches;
 
+    const FPS = 30;
+    const FRAME_TIME = 1000 / FPS;
+    const TAU = Math.PI * 2;
+
+    const COLORS = {
+        violet: "#9875FF",
+        cyan: "#48E5E8",
+        coral: "#FF777F",
+        amber: "#FFCA78",
+        ice: "#F1EEFF"
+    };
+
     let width = 0;
     let height = 0;
+    let dpr = 1;
     let elapsed = 0;
-    let previousTime = 0;
+    let lastFrame = 0;
+    let accumulator = 0;
+    let branches = [];
+    let spores = [];
+    let organisms = [];
+    let pulses = [];
+    let pointer = {
+        x: -1000,
+        y: -1000,
+        strength: 0
+    };
 
-    const random = (a, b) => a + Math.random() * (b - a);
+    const random = (min, max) =>
+        min + Math.random() * (max - min);
 
-    // Slowly moving, amoeba-like organisms.
-    const organisms = Array.from({ length: 13 }, (_, i) => ({
-        x: random(0.08, 0.92),
-        y: random(0.08, 0.92),
-        vx: random(-5, 5),
-        vy: random(-4, 4),
-        size: random(10, 19),
-        phase: random(0, Math.PI * 2),
-        rotation: random(0, Math.PI * 2),
-        rotationSpeed: random(-0.025, 0.025),
-        color: ["#55D6B0", "#9B83D6", "#65BBD5"][i % 3]
-    }));
+    const clamp = (value, min, max) =>
+        Math.max(min, Math.min(max, value));
 
-    // Floating spores.
-    const spores = Array.from({ length: 55 }, () => ({
-        x: Math.random(),
-        y: Math.random(),
-        radius: random(0.8, 2.2),
-        speed: random(2, 6),
-        phase: random(0, 6.28)
-    }));
-
-    // Mycelium network: connected branching filaments.
-    const hyphae = [];
-
+    // Generate a branching fungal network.
     function grow(x, y, angle, length, depth, delay) {
-        if (depth <= 0 || hyphae.length > 500) return;
+        if (depth <= 0 || branches.length >= 240) return;
 
-        const bend = random(-0.23, 0.23);
+        const bend = random(-0.24, 0.24);
         const direction = angle + bend;
 
         const endX = x + Math.cos(direction) * length;
         const endY = y + Math.sin(direction) * length;
 
-        hyphae.push({
-            x1: x, y1: y,
-            x2: endX, y2: endY,
+        const branch = {
+            x1: x,
+            y1: y,
+            x2: endX,
+            y2: endY,
             depth,
-            delay
-        });
+            delay,
+            duration: random(3, 6),
+            seed: random(0, TAU)
+        };
 
-        if (endX < -0.1 || endX > 1.1 ||
-            endY < -0.1 || endY > 1.1) return;
+        branches.push(branch);
+
+        if (
+            endX < -0.08 || endX > 1.08 ||
+            endY < -0.08 || endY > 1.08
+        ) return;
 
         const nextLength = length * random(0.69, 0.82);
 
         grow(
             endX, endY,
-            direction - random(0.25, 0.6),
-            nextLength, depth - 1, delay + random(0.4, 1.1)
+            direction - random(0.25, 0.48),
+            nextLength, depth - 1,
+            delay + random(0.5, 1.2)
         );
 
-        if (Math.random() > 0.15) {
+        if (Math.random() > 0.22) {
             grow(
                 endX, endY,
-                direction + random(0.25, 0.6),
-                nextLength * random(0.75, 1),
-                depth - 1, delay + random(0.4, 1.1)
+                direction + random(0.25, 0.48),
+                nextLength, depth - 1,
+                delay + random(0.5, 1.2)
             );
         }
     }
 
-    grow(0.02, 0.25, 0.12, 0.19, 7, 0);
-    grow(0.98, 0.78, 3.05, 0.19, 7, 1);
-    grow(0.12, 1.02, -1.15, 0.17, 6, 2);
-    grow(0.82, -0.02, 1.9, 0.17, 6, 3);
+    function createNetwork() {
+        branches = [];
+
+        grow(0.02, 0.20, 0.12, 0.20, 7, 0);
+        grow(0.98, 0.76, 3.05, 0.20, 7, 1);
+        grow(0.12, 1.02, -1.15, 0.18, 6, 2);
+        grow(0.82, -0.02, 1.90, 0.18, 6, 3);
+    }
+
+    function createOrganisms() {
+        organisms = Array.from({ length: 9 }, (_, i) => ({
+            x: random(0.08, 0.92),
+            y: random(0.08, 0.92),
+            vx: random(-5, 5),
+            vy: random(-4, 4),
+            size: random(17, 29),
+            phase: random(0, TAU),
+            rotation: random(0, TAU),
+            color: [
+                COLORS.violet,
+                COLORS.cyan,
+                COLORS.coral,
+                COLORS.amber
+            ][i % 4],
+            coords: new Float32Array(48)
+        }));
+    }
+
+    function createSpores() {
+        spores = Array.from({ length: 38 }, () => ({
+            x: Math.random(),
+            y: Math.random(),
+            radius: random(0.8, 1.8),
+            speed: random(2, 6),
+            phase: random(0, TAU),
+            color: Math.random() > 0.5
+                ? COLORS.amber
+                : COLORS.cyan
+        }));
+    }
 
     function resize() {
-        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        dpr = Math.min(window.devicePixelRatio || 1, 1.5);
 
         width = window.innerWidth;
         height = window.innerHeight;
 
-        canvas.width = width * dpr;
-        canvas.height = height * dpr;
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(height * dpr);
+
         canvas.style.width = width + "px";
         canvas.style.height = height + "px";
 
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
 
+    // Dark microscopic atmosphere.
     function drawAtmosphere() {
-        const colors = [
-            [0.12, 0.25, "#176B63"],
-            [0.88, 0.72, "#7551A5"],
-            [0.48, 0.48, "#123C45"]
+        ctx.fillStyle = "#090817";
+        ctx.fillRect(0, 0, width, height);
+
+        const fields = [
+            [0.12, 0.22, "#713BC0"],
+            [0.88, 0.70, "#763D91"],
+            [0.48, 0.48, "#174E83"]
         ];
 
-        for (const [x, y, color] of colors) {
+        for (const [x, y, color] of fields) {
             const gradient = ctx.createRadialGradient(
-                width * x, height * y, 0,
-                width * x, height * y, width * 0.55
+                width * x,
+                height * y,
+                0,
+                width * x,
+                height * y,
+                width * 0.48
             );
 
-            gradient.addColorStop(0, color + "35");
+            gradient.addColorStop(0, color + "30");
             gradient.addColorStop(1, color + "00");
 
             ctx.fillStyle = gradient;
@@ -118,191 +182,329 @@
         }
     }
 
-    function drawMycelium() {
-        for (const h of hyphae) {
-            const growth = Math.max(
-                0,
-                Math.min(1, (elapsed - h.delay) / 18)
+    // Draw the branching network as it grows.
+    function drawNetwork() {
+        ctx.lineCap = "round";
+
+        for (const branch of branches) {
+            const progress = clamp(
+                (elapsed - branch.delay) / branch.duration,
+                0, 1
             );
 
-            if (growth <= 0) continue;
+            if (progress <= 0) continue;
 
-            const x1 = h.x1 * width;
-            const y1 = h.y1 * height;
-            const x2 = (h.x1 + (h.x2 - h.x1) * growth) * width;
-            const y2 = (h.y1 + (h.y2 - h.y1) * growth) * height;
+            const x1 = branch.x1 * width;
+            const y1 = branch.y1 * height;
 
-            const thickness = h.depth > 4 ? 2.1 : 1.05;
-            const pulse = 0.8 + Math.sin(elapsed * 0.55 + h.delay) * 0.2;
+            const x2 = (
+                branch.x1 +
+                (branch.x2 - branch.x1) * progress
+            ) * width;
 
-            // Soft outer glow.
+            const y2 = (
+                branch.y1 +
+                (branch.y2 - branch.y1) * progress
+            ) * height;
+
+            const alpha = branch.depth > 4 ? 0.42 : 0.23;
+
             ctx.beginPath();
             ctx.moveTo(x1, y1);
             ctx.lineTo(x2, y2);
-            ctx.lineWidth = thickness * 4;
-            ctx.strokeStyle = `rgba(49, 197, 145, ${0.12 * pulse})`;
-            ctx.shadowBlur = 13;
-            ctx.shadowColor = "#36D4A1";
-            ctx.stroke();
 
-            // Visible filament core.
-            ctx.shadowBlur = 0;
-            ctx.beginPath();
-            ctx.moveTo(x1, y1);
-            ctx.lineTo(x2, y2);
-            ctx.lineWidth = thickness;
-            ctx.strokeStyle = `rgba(120, 230, 183, ${0.38 * pulse})`;
-            ctx.stroke();
+            ctx.lineWidth = branch.depth > 4 ? 1.5 : 0.9;
 
-            // Tiny growth tip.
-            if (growth < 1) {
-                ctx.beginPath();
-                ctx.arc(x2, y2, 2, 0, Math.PI * 2);
-                ctx.fillStyle = "rgba(164, 244, 207, 0.8)";
-                ctx.fill();
-            }
+            ctx.strokeStyle = branch.depth > 4
+                ? `rgba(152,117,255,${alpha})`
+                : `rgba(72,229,232,${alpha})`;
+
+            ctx.stroke();
         }
     }
 
-    function drawAmoeba(cell, dt) {
-        // Slow, irregular drifting.
-        cell.phase += dt * 0.38;
-        cell.rotation += cell.rotationSpeed * dt;
+    // Nutrient-like signals travel along established branches.
+    function drawNetworkSignals() {
+        for (const branch of branches) {
+            const progress = clamp(
+                (elapsed - branch.delay) / branch.duration,
+                0, 1
+            );
+
+            if (progress < 0.95) continue;
+
+            const phase = (
+                elapsed * 0.23 + branch.seed
+            ) % 1;
+
+            const x = (
+                branch.x1 +
+                (branch.x2 - branch.x1) * phase
+            ) * width;
+
+            const y = (
+                branch.y1 +
+                (branch.y2 - branch.y1) * phase
+            ) * height;
+
+            const glow = ctx.createRadialGradient(
+                x, y, 0,
+                x, y, 8
+            );
+
+            glow.addColorStop(0, "rgba(72,229,232,0.75)");
+            glow.addColorStop(1, "rgba(72,229,232,0)");
+
+            ctx.fillStyle = glow;
+            ctx.fillRect(x - 8, y - 8, 16, 16);
+        }
+    }
+
+    // Slowly deforming cell membranes.
+    function drawOrganism(cell, dt) {
+        cell.phase += dt * 0.65;
+        cell.rotation += dt * 0.08;
+
+        const px = cell.x * width;
+        const py = cell.y * height;
+
+        if (pointer.strength > 0.01) {
+            const dx = pointer.x - px;
+            const dy = pointer.y - py;
+            const distance = Math.hypot(dx, dy);
+
+            if (distance < 210 && distance > 1) {
+                const force =
+                    (1 - distance / 210) *
+                    pointer.strength * 12;
+
+                cell.vx += (dx / distance) * force;
+                cell.vy += (dy / distance) * force;
+            }
+        }
+
+        cell.vx += Math.sin(cell.phase * 0.7) * 0.15;
+        cell.vy += Math.cos(cell.phase * 0.6) * 0.15;
+
+        cell.vx *= 0.985;
+        cell.vy *= 0.985;
 
         cell.x += cell.vx * dt / width;
         cell.y += cell.vy * dt / height;
 
-        // Gently change direction rather than bouncing sharply.
         if (cell.x < 0.04 || cell.x > 0.96) cell.vx *= -1;
         if (cell.y < 0.05 || cell.y > 0.95) cell.vy *= -1;
 
-        cell.x = Math.max(0.04, Math.min(0.96, cell.x));
-        cell.y = Math.max(0.05, Math.min(0.95, cell.y));
+        cell.x = clamp(cell.x, 0.04, 0.96);
+        cell.y = clamp(cell.y, 0.05, 0.95);
 
-        const cx = cell.x * width;
-        const cy = cell.y * height;
-        const points = 24;
+        const count = 24;
 
-        const coords = [];
+        for (let i = 0; i < count; i++) {
+            const angle = i / count * TAU;
 
-        for (let i = 0; i < points; i++) {
-            const angle = (i / points) * Math.PI * 2;
-
-            // Changing harmonics create pseudopod-like extensions.
             const wave =
                 Math.sin(angle * 3 + cell.phase) * 0.15 +
-                Math.sin(angle * 5 - cell.phase * 0.7) * 0.09 +
-                Math.cos(angle * 2 + cell.phase * 0.5) * 0.07;
+                Math.sin(angle * 5 - cell.phase) * 0.08 +
+                Math.cos(angle * 2 + cell.phase * 0.5) * 0.06;
 
             const radius = cell.size * (1 + wave);
 
-            coords.push({
-                x: Math.cos(angle) * radius,
-                y: Math.sin(angle) * radius * 0.82
-            });
+            cell.coords[i * 2] = Math.cos(angle) * radius;
+            cell.coords[i * 2 + 1] =
+                Math.sin(angle) * radius * 0.82;
         }
 
         ctx.save();
-        ctx.translate(cx, cy);
+        ctx.translate(px, py);
         ctx.rotate(cell.rotation);
 
-        // Smooth closed organic silhouette.
         ctx.beginPath();
 
-        for (let i = 0; i < points; i++) {
-            const current = coords[i];
-            const next = coords[(i + 1) % points];
+        for (let i = 0; i < count; i++) {
+            const next = (i + 1) % count;
 
-            const mx = (current.x + next.x) / 2;
-            const my = (current.y + next.y) / 2;
+            const x1 = cell.coords[i * 2];
+            const y1 = cell.coords[i * 2 + 1];
+
+            const x2 = cell.coords[next * 2];
+            const y2 = cell.coords[next * 2 + 1];
+
+            const mx = (x1 + x2) / 2;
+            const my = (y1 + y2) / 2;
 
             if (i === 0) ctx.moveTo(mx, my);
 
-            ctx.quadraticCurveTo(
-                current.x, current.y, mx, my
-            );
+            ctx.quadraticCurveTo(x1, y1, mx, my);
         }
 
         ctx.closePath();
 
-        ctx.fillStyle = cell.color + "20";
+        ctx.fillStyle = cell.color + "19";
         ctx.strokeStyle = cell.color;
-        ctx.lineWidth = 1.15;
+        ctx.lineWidth = 1.4;
 
-        ctx.shadowBlur = 12;
-        ctx.shadowColor = cell.color;
         ctx.fill();
         ctx.stroke();
-        ctx.shadowBlur = 0;
 
-        // Internal nucleus.
+        // Nucleus.
         ctx.beginPath();
         ctx.arc(
             Math.sin(cell.phase * 0.5) * 3,
             Math.cos(cell.phase * 0.4) * 3,
-            cell.size * 0.25,
-            0, Math.PI * 2
+            cell.size * 0.22,
+            0, TAU
         );
 
-        ctx.fillStyle = cell.color + "55";
+        ctx.fillStyle = cell.color + "75";
         ctx.fill();
 
         ctx.restore();
     }
 
     function drawSpores(dt) {
-        for (const s of spores) {
-            s.y -= s.speed * dt / height;
-            s.x += Math.sin(elapsed * 0.3 + s.phase) * 0.000025;
+        for (const spore of spores) {
+            spore.y -= spore.speed * dt / height;
+            spore.x +=
+                Math.sin(elapsed * 0.4 + spore.phase) * 0.00002;
 
-            if (s.y < -0.02) {
-                s.y = 1.02;
-                s.x = Math.random();
+            if (spore.y < -0.02) {
+                spore.y = 1.02;
+                spore.x = Math.random();
             }
 
             ctx.beginPath();
             ctx.arc(
-                s.x * width,
-                s.y * height,
-                s.radius,
-                0, Math.PI * 2
+                spore.x * width,
+                spore.y * height,
+                spore.radius,
+                0, TAU
             );
 
-            ctx.fillStyle = "rgba(211, 179, 129, 0.48)";
+            ctx.fillStyle = spore.color + "95";
             ctx.fill();
         }
     }
 
-    function render(now) {
-        const dt = previousTime
-            ? Math.min((now - previousTime) / 1000, 0.05)
-            : 0;
+    // A touch creates a temporary local biological signal.
+    function drawInteraction() {
+        if (pointer.strength < 0.02) return;
 
-        previousTime = now;
+        const radius = 35 + pointer.strength * 90;
+
+        const glow = ctx.createRadialGradient(
+            pointer.x, pointer.y, 0,
+            pointer.x, pointer.y, radius
+        );
+
+        glow.addColorStop(0, "rgba(72,229,232,0.18)");
+        glow.addColorStop(0.5, "rgba(152,117,255,0.07)");
+        glow.addColorStop(1, "rgba(152,117,255,0)");
+
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(pointer.x, pointer.y, radius, 0, TAU);
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(pointer.x, pointer.y, radius * 0.55, 0, TAU);
+        ctx.strokeStyle =
+            `rgba(72,229,232,${pointer.strength * 0.45})`;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+    }
+
+    function update(dt) {
         elapsed += dt;
+
+        pointer.strength *= Math.pow(0.94, dt * 30);
+
+        if (pointer.strength < 0.01) {
+            pointer.strength = 0;
+        }
+    }
+
+    function render(now) {
+        if (document.hidden) {
+            lastFrame = 0;
+            requestAnimationFrame(render);
+            return;
+        }
+
+        const delta = lastFrame
+            ? Math.min(now - lastFrame, 50)
+            : FRAME_TIME;
+
+        lastFrame = now;
+        accumulator += delta;
+
+        if (accumulator < FRAME_TIME) {
+            requestAnimationFrame(render);
+            return;
+        }
+
+        const dt = Math.min(accumulator / 1000, 0.05);
+        accumulator = 0;
+
+        update(dt);
 
         ctx.clearRect(0, 0, width, height);
 
         drawAtmosphere();
-        drawMycelium();
+        drawNetwork();
+        drawNetworkSignals();
 
         for (const cell of organisms) {
-            drawAmoeba(cell, dt);
+            drawOrganism(cell, dt);
         }
 
         drawSpores(dt);
+        drawInteraction();
 
-        if (!reducedMotion) {
-            requestAnimationFrame(render);
-        }
+        requestAnimationFrame(render);
     }
 
+    function activatePointer(event) {
+        pointer.x = event.clientX;
+        pointer.y = event.clientY;
+        pointer.strength = 1;
+    }
+
+    window.addEventListener("pointermove", event => {
+        pointer.x = event.clientX;
+        pointer.y = event.clientY;
+        pointer.strength = Math.max(pointer.strength, 0.35);
+    }, { passive: true });
+
+    window.addEventListener("pointerdown", activatePointer, {
+        passive: true
+    });
+
+    window.addEventListener("pointerleave", () => {
+        pointer.strength = 0;
+    }, { passive: true });
+
+    window.addEventListener("blur", () => {
+        pointer.strength = 0;
+    });
+
+    window.addEventListener("resize", resize, {
+        passive: true
+    });
+
+    createNetwork();
+    createOrganisms();
+    createSpores();
     resize();
-    window.addEventListener("resize", resize);
 
     if (reducedMotion) {
-        elapsed = 30;
-        render(performance.now());
+        elapsed = 40;
+        drawAtmosphere();
+        drawNetwork();
+
+        for (const cell of organisms) {
+            drawOrganism(cell, 0);
+        }
     } else {
         requestAnimationFrame(render);
     }
